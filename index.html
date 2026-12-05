@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You ✨</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #050505;
+      color: #f5f5f5;
+      font-family: "Courier New", monospace;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 16px;
+    }
+    .frame {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      border-radius: 10px;
+      box-shadow: 0 0 40px rgba(255, 220, 180, 0.08);
+    }
+    canvas {
+      max-width: 92vw;
+      max-height: 80vh;
+      display: block;
+      transition: transform 8s ease-out;
+    }
+    canvas.zoomed {
+      transform: scale(1.06);
+    }
+    .caption {
+      margin-top: 16px;
+      font-size: 15px;
+      letter-spacing: 2px;
+      color: #d6c7b2;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 1.5s ease, transform 1.5s ease;
+      text-align: center;
+    }
+    .caption.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <canvas id="canvas"></canvas>
+  </div>
+  <div class="caption" id="caption">Every detail looks like art ✨</div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const caption = document.getElementById("caption");
+
+    // Dense character set for smooth shading
+    const chars = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+    const step = 5; // Detail level (4 = aro fine, 6 = ektu boro text)
+
+    const img = new Image();
+    img.src = "photo.jpg"; // Chobita rename kore 'photo.jpg' rakhben
+
+    let rows = [];
+    let currentRow = 0;
+
+    img.onload = () => {
+      // Resize large image cleanly for sharp mobile & desktop performance
+      const maxWidth = 750;
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const w = Math.floor(img.width * scale);
+      const h = Math.floor(img.height * scale);
+
+      canvas.width = w;
+      canvas.height = h;
+
+      const tempCanvas = document.createElement("canvas");
+      const tCtx = tempCanvas.getContext("2d");
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      tCtx.drawImage(img, 0, 0, w, h);
+
+      const data = tCtx.getImageData(0, 0, w, h).data;
+
+      ctx.fillStyle = "#050505";
+      ctx.fillRect(0, 0, w, h);
+      ctx.font = `bold ${step + 1}px monospace`;
+      ctx.textBaseline = "top";
+
+      for (let y = 0; y < h; y += step) {
+        let line = [];
+        for (let x = 0; x < w; x += step) {
+          const idx = (y * w + x) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+
+          // Brightness calculation
+          let brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          // Contrast boost (ei chobir face, jhumka & churi porishkar korar jonno)
+          brightness = ((brightness - 128) * 1.35) + 135;
+          brightness = Math.max(0, Math.min(255, brightness));
+
+          const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
+          const ch = chars[charIndex];
+
+          line.push({ x, y, ch, brightness });
+        }
+        rows.push(line);
+      }
+
+      animate();
+    };
+
+    function animate() {
+      if (currentRow < rows.length) {
+        const rowsPerFrame = 2;
+        for (let i = 0; i < rowsPerFrame && currentRow < rows.length; i++, currentRow++) {
+          for (const item of rows[currentRow]) {
+            if (item.brightness > 22 && item.ch.trim() !== "") {
+              // Subtle warm ivory tint on black background
+              const r = Math.min(255, Math.floor(item.brightness * 1.05));
+              const g = Math.min(255, Math.floor(item.brightness * 0.98));
+              const b = Math.min(255, Math.floor(item.brightness * 0.90));
+              ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+              ctx.fillText(item.ch, item.x, item.y);
+            }
+          }
+        }
+        requestAnimationFrame(animate);
+      } else {
+        // Animation sesh hole slow zoom & caption show
+        canvas.classList.add("zoomed");
+        caption.classList.add("show");
+      }
+    }
+  </script>
+</body>
+</html>
